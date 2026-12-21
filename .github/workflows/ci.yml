@@ -74,18 +74,18 @@ jobs:
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
-          username: \${{ github.actor }}
-          password: \${{ secrets.GITHUB_TOKEN }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Construir y publicar imagen
         env:
-          COMPONENTE: \${{ matrix.componente }}
+          COMPONENTE: ${{ matrix.componente }}
         run: |
-          IMAGE="ghcr.io/\${GITHUB_REPOSITORY,,}-\${COMPONENTE}"
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}-${COMPONENTE}"
 
           docker build --platform linux/amd64 \
-            --build-arg APP_VERSION=ci-\${GITHUB_RUN_NUMBER} \
-            --label org.opencontainers.image.source="https://github.com/\${GITHUB_REPOSITORY}" \
+            --build-arg APP_VERSION=ci-${GITHUB_RUN_NUMBER} \
+            --label org.opencontainers.image.source="https://github.com/${GITHUB_REPOSITORY}" \
             -t "$IMAGE:$GITHUB_RUN_NUMBER" \
             -t "$IMAGE:latest" \
             "./$COMPONENTE"
