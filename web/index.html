@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Registro de vehículos</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#172b40}
+header{background:#142b42;color:white;padding:28px}
+header h1{margin:0 0 8px;font-size:26px}
+header p{margin:0;color:#b9cedd}
+main{max-width:1100px;margin:auto;padding:24px}
+section{background:white;padding:24px;border-radius:12px;margin-bottom:24px;box-shadow:0 3px 12px #0000000a}
+h2{margin-top:0;font-size:20px}
+form{display:flex;gap:14px;align-items:end;flex-wrap:wrap}
+label{display:block;font-weight:bold;margin-bottom:8px}
+input{width:100%;padding:12px;border:1px solid #ccd5df;border-radius:6px;font-size:16px}
+.campo{flex:1;min-width:160px}
+button{cursor:pointer;border:0;border-radius:6px;padding:12px 18px;background:#087e83;color:white}
+.editar{background:#2563eb}
+.eliminar{background:#b91c1c}
+#cancelar{background:#64748b}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:14px;border-bottom:1px solid #e5e7eb}
+th{background:#e8eef3}
+td button{margin:3px;padding:8px 12px}
+.tabla{overflow:auto}
+#mensaje{margin-top:15px}
+</style>
+</head>
+<body>
+<header>
+<h1>Registro y pesaje vehicular</h1>
+<p>Sistema de control de vehículos — Equipo 5</p>
+</header>
+<main>
+<section>
+<h2 id="titulo">Registrar vehículo</h2>
+<form id="formulario">
+<div class="campo">
+<label for="placa">Placa del vehículo</label>
+<input id="placa" placeholder="ABC-123" minlength="3"
+maxlength="15" required>
+</div>
+<div class="campo">
+<label for="peso">Peso (kg)</label>
+<input id="peso" type="number" min="0.01"
+max="99999999" step="0.01" required>
+</div>
+<button id="guardar">Registrar</button>
+<button type="button" id="cancelar" hidden>Cancelar</button>
+</form>
+<div id="mensaje" role="status"></div>
+</section>
+<section>
+<h2>Historial de pesajes</h2>
+<div class="tabla">
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Placa</th>
+<th>Peso (kg)</th>
+<th>Fecha y hora</th>
+<th>Acciones</th>
+</tr>
+</thead>
+<tbody id="registros"></tbody>
+</table>
+</div>
+</section>
+</main>
+<script>
+const API = '/api/vehiculos';
+const form = document.getElementById('formulario');
+const placa = document.getElementById('placa');
+const peso = document.getElementById('peso');
+const mensaje = document.getElementById('mensaje');
+const cancelar = document.getElementById('cancelar');
+let editando = null;
+
+async function consultar(url, opciones = {}) {
+    const respuesta = await fetch(url, opciones);
+    if (!respuesta.ok)
+        throw new Error('Error HTTP ' + respuesta.status);
+    return respuesta.json();
+}
+
+function limpiar() {
+    editando = null;
+    form.reset();
+    cancelar.hidden = true;
+    document.getElementById('titulo').textContent =
+        'Registrar vehículo';
+    document.getElementById('guardar').textContent =
+        'Registrar';
+}
+
+async function cargar() {
+    const tabla = document.getElementById('registros');
+    try {
+        const datos = await consultar(API);
+        tabla.replaceChildren();
+
+        for (const v of datos) {
+            const fila = tabla.insertRow();
+
+            let fecha = v.fecha_hora || '';
+            if (fecha && !/(Z|[+-]\d{2}:\d{2})$/.test(fecha))
+                fecha += 'Z';
+
+            const valores = [
+                v.id,
+                v.placa,
+                Number(v.peso).toLocaleString('es-PE',
+                    {minimumFractionDigits: 2}),
+                fecha ? new Date(fecha).toLocaleString('es-PE',
+                    {timeZone:'America/Lima'}) : ''
+            ];
+
+            for (const valor of valores)
+                fila.insertCell().textContent = valor;
+
+            const acciones = fila.insertCell();
+
+            const editar = document.createElement('button');
+            editar.textContent = 'Editar';
+            editar.className = 'editar';
+            editar.onclick = () => {
+                editando = v.id;
+                placa.value = v.placa;
+                peso.value = v.peso;
+                cancelar.hidden = false;
+                document.getElementById('titulo').textContent =
+                    'Editar registro';
+                document.getElementById('guardar').textContent =
+                    'Guardar cambios';
+                placa.focus();
+            };
+
+            const eliminar = document.createElement('button');
+            eliminar.textContent = 'Eliminar';
+            eliminar.className = 'eliminar';
+            eliminar.onclick = async () => {
+                if (!confirm('¿Eliminar este registro?')) return;
+                try {
+                    await consultar(API + '/' + v.id,
+                        {method:'DELETE'});
+                    if (editando === v.id) limpiar();
+                    mensaje.textContent = 'Registro eliminado.';
+                    await cargar();
+                } catch (e) {
+                    mensaje.textContent = e.message;
+                }
+            };
+
+            acciones.append(editar, eliminar);
+        }
+    } catch(e) {
+        mensaje.textContent = 'No se pudo conectar con la API.';
+    }
+}
+
+form.onsubmit = async e => {
+    e.preventDefault();
+    try {
+        await consultar(
+            editando === null ? API : API + '/' + editando,
+            {
+                method: editando === null ? 'POST' : 'PUT',
+                headers:{'Content-Type':'application/json'},
+                body:JSON.stringify({
+                    placa:placa.value.trim().toUpperCase(),
+                    peso:Number(peso.value)
+                })
+            }
+        );
+        mensaje.textContent = 'Registro guardado correctamente.';
+        limpiar();
+        await cargar();
+    } catch(e) {
+        mensaje.textContent = e.message;
+    }
+};
+
+cancelar.onclick = limpiar;
+cargar();
+</script>
+</body>
+</html>
