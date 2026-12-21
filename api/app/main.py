@@ -10,7 +10,20 @@ DATABASE_URL = os.getenv(
     "DATABASE_URL", "sqlite:///./vehiculos.db"
 )
 
+
+def normalizar_database_url(url):
+    if url.startswith((
+        "postgres://",
+        "postgresql://",
+        "postgresql+psycopg2://"
+    )):
+        return "postgresql+psycopg://" + url.split("://", 1)[1]
+    return url
+
+
+DATABASE_URL = normalizar_database_url(DATABASE_URL)
 engine = create_engine(DATABASE_URL)
+
 Session = sessionmaker(bind=engine)
 Base = declarative_base()
 
