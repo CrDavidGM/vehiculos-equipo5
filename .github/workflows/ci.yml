@@ -29,3 +29,27 @@ jobs:
       - name: Ejecutar pruebas
         working-directory: api
         run: python -m pytest -v
+
+  compose:
+    needs: pruebas
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Levantar servicios
+        run: docker compose up -d --build --wait
+
+      - name: Verificar contenedores
+        run: docker compose ps
+
+      - name: Pruebas de integracion
+        run: python3 scripts/smoke_test.py
+
+      - name: Mostrar logs si falla
+        if: failure()
+        run: docker compose logs
+
+      - name: Limpiar servicios
+        if: always()
+        run: docker compose down -v
