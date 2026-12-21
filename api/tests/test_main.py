@@ -55,3 +55,12 @@ def test_peso_invalido(client):
         "peso": -100
     })
     assert r.status_code == 422
+
+
+def test_url_legacy(client):
+    from app.main import normalizar_database_url
+
+    anterior = "postgresql://usuario:clave@localhost/incubadora"
+    esperado = "postgresql+psycopg://usuario:clave@localhost/incubadora"
+
+    assert normalizar_database_url(anterior) == esperado
