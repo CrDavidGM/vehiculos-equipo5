@@ -1,0 +1,32 @@
+name: Autorizar promocion manual
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version de Lambda a promover"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  autorizar:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: produccion
+
+    env:
+      VERSION: ${{ inputs.version }}
+
+    steps:
+      - name: Registrar autorizacion
+        run: |
+          if ! [[ "$VERSION" =~ ^[1-9][0-9]*$ ]]; then
+            echo "Version invalida"
+            exit 1
+          fi
+
+          echo "Promocion autorizada para version $VERSION"
+          echo "Pendiente de ejecucion mediante AWS CLI"
