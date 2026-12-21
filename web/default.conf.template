@@ -12,6 +12,13 @@ server {
     location /api/ {
         proxy_pass ${API_UPSTREAM}/;
         proxy_ssl_server_name on;
+
+        proxy_hide_header X-Amzn-RequestId;
+        proxy_hide_header X-Amzn-Trace-Id;
+        proxy_hide_header X-Amzn-Remapped-Content-Length;
+        proxy_hide_header X-Amzn-Remapped-Server;
+        proxy_hide_header X-Amzn-Remapped-Date;
+        proxy_hide_header X-Amz-Executed-Version;
     }
 
     location = /health {
